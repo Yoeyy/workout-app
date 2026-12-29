@@ -11,34 +11,60 @@
 </head>
 <body>
   <main>
-    <section class="card">
-      <h1 id="exercise-name"></h1>
-      <p class="hint" id="last-hint"></p>
+    <p class="error" id="error" role="alert" hidden>Could not save. Check that the browser allows storage.</p>
 
-      <div class="stepper">
-        <button type="button" id="weight-down" aria-label="Less weight">&minus;</button>
-        <div class="value"><span id="weight"></span><small>lb</small></div>
-        <button type="button" id="weight-up" aria-label="More weight">+</button>
-      </div>
-
-      <div class="stepper">
-        <button type="button" id="reps-down" aria-label="Fewer reps">&minus;</button>
-        <div class="value"><span id="reps"></span><small>reps</small></div>
-        <button type="button" id="reps-up" aria-label="More reps">+</button>
-      </div>
-
-      <button type="button" class="log" id="log">Log set</button>
-      <p class="error" id="error" role="alert" hidden></p>
+    <section id="start-screen" hidden>
+      <h1>Full body</h1>
+      <p class="hint" id="last-workout"></p>
+      <button type="button" class="primary" id="start">Start workout</button>
+      <details>
+        <summary>Which machines does my gym have?</summary>
+        <p class="hint">Untick anything it doesn't have.</p>
+        <div id="machines"></div>
+      </details>
     </section>
 
-    <section class="today">
-      <h2>Today: <span id="count"></span></h2>
+    <section id="workout-screen" hidden>
+      <nav id="tabs" aria-label="Exercises in this workout"></nav>
+
+      <div class="card" id="card">
+        <h1 id="exercise-name"></h1>
+        <p class="hint" id="target"></p>
+        <p class="hint" id="note"></p>
+        <p class="hint" id="last-hint"></p>
+
+        <div class="stepper">
+          <button type="button" id="weight-down" aria-label="Less weight">&minus;</button>
+          <div class="value"><span id="weight"></span><small>lb</small></div>
+          <button type="button" id="weight-up" aria-label="More weight">+</button>
+        </div>
+
+        <div class="stepper">
+          <button type="button" id="reps-down" aria-label="Fewer reps">&minus;</button>
+          <div class="value"><span id="reps"></span><small>reps</small></div>
+          <button type="button" id="reps-up" aria-label="More reps">+</button>
+        </div>
+
+        <button type="button" class="primary" id="log">Log set</button>
+
+        <div class="row">
+          <button type="button" id="swap">Swap exercise</button>
+          <button type="button" id="missing">Gym doesn't have it</button>
+        </div>
+      </div>
+      <p class="hint" id="empty" hidden>Every exercise in this group is unticked.</p>
+
+      <h2 id="count"></h2>
       <ol id="sets"></ol>
-      <button type="button" class="undo" id="undo">Undo last set</button>
+      <button type="button" class="wide" id="undo">Undo last set</button>
+      <button type="button" class="wide" id="next">Next exercise</button>
+      <button type="button" class="wide" id="finish">Finish workout</button>
     </section>
   </main>
 
+  <script src="deck.js"></script>
   <script src="storage.js"></script>
+  <script src="rotation.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

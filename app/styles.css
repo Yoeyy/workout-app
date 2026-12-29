@@ -38,13 +38,13 @@ main {
 h1 { margin: 0; font-size: 1.6rem; text-align: center; }
 h2 { font-size: 1.1rem; }
 
-.hint { margin: 4px 0 16px; color: var(--muted); text-align: center; }
+.hint { margin: 4px 0; color: var(--muted); text-align: center; }
 
 .stepper {
   display: grid;
   grid-template-columns: 88px 1fr 88px;
   align-items: center;
-  margin-bottom: 14px;
+  margin-top: 14px;
 }
 
 button {
@@ -67,10 +67,10 @@ button:disabled { opacity: 0.35; cursor: default; }
 .value span { display: block; font-size: 3rem; font-weight: 700; line-height: 1.1; }
 .value small { color: var(--muted); }
 
-.log {
+.primary {
   width: 100%;
   height: 80px;
-  margin-top: 6px;
+  margin-top: 16px;
   background: var(--accent);
   color: #06210f;
   font-size: 1.5rem;
@@ -88,4 +88,23 @@ li {
   border-bottom: 1px solid var(--button);
 }
 
-.undo { width: 100%; height: 52px; }
+.wide { width: 100%; height: 52px; margin-bottom: 10px; }
+
+[hidden] { display: none !important; }
+
+nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+.tab { padding: 8px 2px; min-height: 56px; font-size: 0.8rem; border: 2px solid transparent; border-radius: 12px; }
+.tab span, .tab small { display: block; }
+.tab small { color: var(--muted); }
+.tab.done small { color: var(--accent); font-weight: 700; }
+.tab[aria-current="true"] { border-color: var(--accent); }
+
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.row button { min-height: 48px; font-size: 0.9rem; }
+
+#start-screen h1 { margin-top: 24px; }
+summary { padding: 16px 0; color: var(--muted); text-align: center; cursor: pointer; }
+fieldset { border: 0; border-radius: 16px; background: var(--card); margin: 0 0 12px; padding: 8px 16px; }
+legend { float: left; width: 100%; padding: 6px 0; font-weight: 700; }
+label { display: flex; align-items: center; gap: 10px; clear: both; min-height: 44px; }
+input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }

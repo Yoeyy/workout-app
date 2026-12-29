@@ -1,34 +1,73 @@
 (() => {
-  const EXERCISE = 'Goblet Squat';
   const WEIGHT_STEP = 5;
-  const START = { weight: 25, reps: 10 }; // used only before the first logged set
+  // A workout left unfinished this long is closed, so the next visit starts fresh.
+  const LAPSE_MS = 4 * 60 * 60 * 1000;
 
   const $ = (id) => document.getElementById(id);
+  // Unsaved +/- changes per exercise, so switching cards does not lose them.
+  const drafts = {};
 
-  const last = Store.getSets(EXERCISE).at(-1) || START;
-  let weight = last.weight;
-  let reps = last.reps;
+  const exerciseIn = (slot, name) => slot.exercises.find((e) => e.name === name);
 
-  // Local calendar day, so an evening workout does not roll over at UTC midnight.
-  const isToday = (iso) => new Date(iso).toDateString() === new Date().toDateString();
-  const todaysSets = () => Store.getSets(EXERCISE).filter((s) => isToday(s.loggedAt));
+  // Sets logged during this workout.
+  const workoutSets = (workout) =>
+    Store.getSets().filter((s) => s.loggedAt >= workout.startedAt);
 
-  function render() {
-    const all = Store.getSets(EXERCISE);
-    const today = all.filter((s) => isToday(s.loggedAt));
-    const previous = all.at(-1);
+  function pickFor(slot) {
+    return Rotation.pick(slot, {
+      hidden: Store.getHidden(),
+      sets: Store.getSets(),
+      history: Store.getHistory(),
+    });
+  }
 
-    $('exercise-name').textContent = EXERCISE;
-    $('last-hint').textContent = previous
-      ? `Last: ${previous.weight} lb × ${previous.reps}`
-      : 'First time: set your weight and reps';
-    $('weight').textContent = weight;
-    $('reps').textContent = reps;
-    $('weight-down').disabled = weight <= 0;
-    $('reps-down').disabled = reps <= 1;
+  // Record a workout in history (only if something was logged) and close it.
+  function finish(workout) {
+    const done = [...new Set(workoutSets(workout).map((s) => s.exercise))];
+    if (done.length) Store.addHistory({ startedAt: workout.startedAt, done });
+    Store.clearWorkout();
+    Object.keys(drafts).forEach((name) => delete drafts[name]);
+  }
 
-    $('count').textContent = `${today.length} ${today.length === 1 ? 'set' : 'sets'}`;
-    $('sets').replaceChildren(...today.map((set, i) => {
+  // The workout in progress, repaired if the deck file changed underneath it.
+  function currentWorkout() {
+    const workout = Store.getWorkout();
+    if (!workout) return null;
+    if (Date.now() - Date.parse(workout.activeAt) > LAPSE_MS) {
+      finish(workout);
+      return null;
+    }
+    const hidden = Store.getHidden();
+    let changed = false;
+    DECK.slots.forEach((slot) => {
+      const name = workout.picks[slot.id];
+      if (exerciseIn(slot, name) && !hidden.includes(name)) return;
+      const replacement = pickFor(slot)?.name ?? null;
+      if (replacement !== (name ?? null)) {
+        workout.picks[slot.id] = replacement;
+        changed = true;
+      }
+    });
+    if (!DECK.slots[workout.slot]) {
+      workout.slot = 0;
+      changed = true;
+    }
+    if (changed) Store.saveWorkout(workout);
+    return workout;
+  }
+
+  // The card on screen: its slot, exercise and the weight/reps being dialled in.
+  function card(workout) {
+    const slot = DECK.slots[workout.slot];
+    const exercise = exerciseIn(slot, workout.picks[slot.id]);
+    if (!exercise) return { slot, exercise: null };
+    const previous = Store.getSets().filter((s) => s.exercise === exercise.name).at(-1);
+    const source = drafts[exercise.name] ?? previous ?? exercise;
+    return { slot, exercise, previous, weight: source.weight, reps: source.reps };
+  }
+
+  function setRows(sets) {
+    return sets.map((set, i) => {
       const li = document.createElement('li');
       const name = document.createElement('span');
       const detail = document.createElement('strong');
@@ -36,27 +75,146 @@
       detail.textContent = `${set.weight} lb × ${set.reps}`;
       li.append(name, detail);
       return li;
-    }));
-    $('undo').disabled = today.length === 0;
+    });
   }
 
-  // Run a save and show a message if the browser refuses it.
+  function renderStart() {
+    const last = Store.getHistory().at(-1);
+    $('last-workout').textContent = last
+      ? `Last workout: ${new Date(last.startedAt).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}`
+      : 'One exercise from each group, different each time.';
+
+    const hidden = Store.getHidden();
+    $('machines').replaceChildren(...DECK.slots.map((slot) => {
+      const group = document.createElement('fieldset');
+      const title = document.createElement('legend');
+      title.textContent = slot.label;
+      group.append(title);
+      const remaining = Rotation.visible(slot, hidden).length;
+      slot.exercises.forEach((exercise) => {
+        const label = document.createElement('label');
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.checked = !hidden.includes(exercise.name);
+        // every group keeps at least one exercise
+        box.disabled = box.checked && remaining <= 1;
+        box.addEventListener('change', () => {
+          save(() => setHidden(exercise.name, !box.checked));
+        });
+        label.append(box, ` ${exercise.name}`);
+        group.append(label);
+      });
+      return group;
+    }));
+  }
+
+  function renderWorkout(workout) {
+    const logged = workoutSets(workout);
+    const { slot, exercise, previous, weight, reps } = card(workout);
+    const setsFor = (name) => logged.filter((s) => s.exercise === name);
+
+    $('tabs').replaceChildren(...DECK.slots.map((s, i) => {
+      const count = setsFor(workout.picks[s.id]).length;
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.className = count >= DECK.target.sets ? 'tab done' : 'tab';
+      tab.setAttribute('aria-current', String(i === workout.slot));
+      const title = document.createElement('span');
+      const progress = document.createElement('small');
+      title.textContent = s.label;
+      progress.textContent = `${count}/${DECK.target.sets}`;
+      tab.append(title, progress);
+      tab.addEventListener('click', () => goTo(i));
+      return tab;
+    }));
+
+    $('card').hidden = !exercise;
+    $('empty').hidden = Boolean(exercise);
+    const sets = exercise ? setsFor(exercise.name) : [];
+    $('sets').replaceChildren(...setRows(sets));
+    $('undo').disabled = sets.length === 0;
+    $('next').hidden = workout.slot === DECK.slots.length - 1;
+    $('count').textContent = `${sets.length} of ${DECK.target.sets} sets`;
+    if (!exercise) return;
+
+    $('exercise-name').textContent = exercise.name;
+    $('target').textContent = `Aim for ${DECK.target.sets} sets of ${DECK.target.reps}`;
+    $('note').textContent = exercise.note ?? '';
+    $('note').hidden = !exercise.note;
+    $('last-hint').textContent = previous
+      ? `Last: ${previous.weight} lb × ${previous.reps}`
+      : 'First time: adjust to a weight you can control';
+    $('weight').textContent = weight;
+    $('reps').textContent = reps;
+    $('weight-down').disabled = weight <= 0;
+    $('reps-down').disabled = reps <= 1;
+
+    const onlyOne = Rotation.visible(slot, Store.getHidden()).length <= 1;
+    $('swap').disabled = onlyOne;
+    $('missing').disabled = onlyOne;
+  }
+
+  function render() {
+    const workout = currentWorkout();
+    $('start-screen').hidden = Boolean(workout);
+    $('workout-screen').hidden = !workout;
+    if (workout) renderWorkout(workout);
+    else renderStart();
+  }
+
+  // Run a change and show a message if the browser refuses to save it.
   function save(action) {
     $('error').hidden = true;
     try {
       action();
+      render();
     } catch (e) {
-      $('error').textContent = 'Could not save. Check that the browser allows storage.';
+      console.error(e);
       $('error').hidden = false;
     }
-    render();
+  }
+
+  // Change the workout in progress and note that it is still being used.
+  function update(change) {
+    save(() => {
+      const workout = currentWorkout();
+      if (!workout) return;
+      change(workout);
+      workout.activeAt = new Date().toISOString();
+      Store.saveWorkout(workout);
+    });
+  }
+
+  const goTo = (index) => update((workout) => { workout.slot = index; });
+
+  function setHidden(name, hide) {
+    const others = Store.getHidden().filter((n) => n !== name);
+    Store.saveHidden(hide ? [...others, name] : others);
   }
 
   function adjust(dWeight, dReps) {
-    weight = Math.max(0, weight + dWeight);
-    reps = Math.max(1, reps + dReps);
-    render();
+    update((workout) => {
+      const { exercise, weight, reps } = card(workout);
+      drafts[exercise.name] = {
+        weight: Math.max(0, weight + dWeight),
+        reps: Math.max(1, reps + dReps),
+      };
+    });
   }
+
+  function swapCard(workout) {
+    const slot = DECK.slots[workout.slot];
+    const replacement = Rotation.next(slot, workout.picks[slot.id], Store.getHidden());
+    workout.picks[slot.id] = replacement?.name ?? null;
+  }
+
+  $('start').addEventListener('click', () => {
+    save(() => {
+      const now = new Date().toISOString();
+      const picks = Object.fromEntries(DECK.slots.map((s) => [s.id, pickFor(s)?.name ?? null]));
+      Store.saveWorkout({ startedAt: now, activeAt: now, picks, slot: 0 });
+    });
+  });
 
   $('weight-down').addEventListener('click', () => adjust(-WEIGHT_STEP, 0));
   $('weight-up').addEventListener('click', () => adjust(WEIGHT_STEP, 0));
@@ -64,17 +222,41 @@
   $('reps-up').addEventListener('click', () => adjust(0, 1));
 
   $('log').addEventListener('click', () => {
-    save(() => Store.addSet({ exercise: EXERCISE, weight, reps }));
+    update((workout) => {
+      const { exercise, weight, reps } = card(workout);
+      Store.addSet({ exercise: exercise.name, weight, reps });
+      delete drafts[exercise.name];
+    });
   });
 
   $('undo').addEventListener('click', () => {
-    save(() => {
-      const set = todaysSets().at(-1);
+    update((workout) => {
+      const { exercise } = card(workout);
+      const set = workoutSets(workout).filter((s) => s.exercise === exercise.name).at(-1);
       if (set) Store.removeSet(set.id);
     });
   });
 
-  // A home screen app can stay open overnight; refresh "today" when it returns.
+  $('swap').addEventListener('click', () => update(swapCard));
+
+  $('missing').addEventListener('click', () => {
+    update((workout) => {
+      const name = workout.picks[DECK.slots[workout.slot].id];
+      swapCard(workout);
+      setHidden(name, true);
+    });
+  });
+
+  $('next').addEventListener('click', () => update((workout) => { workout.slot += 1; }));
+
+  $('finish').addEventListener('click', () => {
+    save(() => {
+      const workout = currentWorkout();
+      if (workout) finish(workout);
+    });
+  });
+
+  // A home screen app can stay open overnight; refresh when it returns.
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) render();
   });
