@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Workout">
+  <meta name="theme-color" content="#111418">
+  <title>Workout</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <section class="card">
+      <h1 id="exercise-name"></h1>
+      <p class="hint" id="last-hint"></p>
+
+      <div class="stepper">
+        <button type="button" id="weight-down" aria-label="Less weight">&minus;</button>
+        <div class="value"><span id="weight"></span><small>lb</small></div>
+        <button type="button" id="weight-up" aria-label="More weight">+</button>
+      </div>
+
+      <div class="stepper">
+        <button type="button" id="reps-down" aria-label="Fewer reps">&minus;</button>
+        <div class="value"><span id="reps"></span><small>reps</small></div>
+        <button type="button" id="reps-up" aria-label="More reps">+</button>
+      </div>
+
+      <button type="button" class="log" id="log">Log set</button>
+      <p class="error" id="error" role="alert" hidden></p>
+    </section>
+
+    <section class="today">
+      <h2>Today: <span id="count"></span></h2>
+      <ol id="sets"></ol>
+      <button type="button" class="undo" id="undo">Undo last set</button>
+    </section>
+  </main>
+
+  <script src="storage.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
