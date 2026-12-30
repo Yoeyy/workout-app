@@ -10,6 +10,7 @@ const FILES = [
   'storage.js',
   'rotation.js',
   'sync.js',
+  'rest.js',
   'app.js',
   'manifest.webmanifest',
   'icons/icon-180.png',
