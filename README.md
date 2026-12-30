@@ -58,3 +58,28 @@ app online and on your iPhone, follow [SETUP.md](SETUP.md).
 - `app/`: the app. `sw.js` makes it open offline; add any new app file to its list.
 - `sheet/Code.gs`: the script that goes inside your Google Sheet.
 - `.github/workflows/pages.yml`: publishes `app/` if you push to GitHub.
+
+## Keeping private things out of git
+
+Passwords, private links and personal details must never go in the code, because
+old versions stay visible in the history.
+
+A check in `.githooks/` blocks commits that look like they contain them. Turn it
+on once in each new copy of this project (it needs Node.js):
+
+```powershell
+git config core.hooksPath .githooks
+```
+
+Put your own details (name, email, and so on), one per line, in
+`.githooks/private-terms.txt`. Git ignores that file, so it has to be recreated
+in a new copy. To check all current files:
+
+```powershell
+node .githooks/check.js --all
+```
+
+It only recognises patterns and the terms you list. It cannot spot a password
+written as ordinary text, details inside images or other binary files, or changes
+made on the GitHub website. Look over what you are committing as well.
+

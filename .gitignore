@@ -1,0 +1,6 @@
+# Your own details for the commit check. Never commit this.
+.githooks/private-terms.txt
+.env
+.env.*
+*.pem
+*.key
