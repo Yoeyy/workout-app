@@ -47,6 +47,14 @@
 
       <div class="card" id="card">
         <h1 id="exercise-name"></h1>
+        <div class="views">
+          <button type="button" id="view-log" aria-pressed="true">Log</button>
+          <button type="button" id="view-how" aria-pressed="false">How to</button>
+        </div>
+
+        <div id="how-panel" hidden></div>
+
+        <div id="log-panel">
         <p class="hint" id="target"></p>
         <p class="hint" id="note"></p>
         <p class="hint" id="last-hint"></p>
@@ -68,6 +76,7 @@
         <div class="row">
           <button type="button" id="swap">Swap exercise</button>
           <button type="button" id="missing">Gym doesn't have it</button>
+        </div>
         </div>
       </div>
       <p class="hint" id="empty" hidden>Every exercise in this group is unticked.</p>

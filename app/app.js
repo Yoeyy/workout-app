@@ -6,6 +6,8 @@
   const $ = (id) => document.getElementById(id);
   // Unsaved +/- changes per exercise, so switching cards does not lose them.
   const drafts = {};
+  // "How to" tab: which exercise it is open for, if any.
+  let howFor = null;
 
   const exerciseIn = (slot, name) => slot.exercises.find((e) => e.name === name);
 
@@ -78,6 +80,31 @@
     });
   }
 
+  function howSections(how) {
+    if (!how) return [document.createTextNode('No instructions for this one yet.')];
+    return [['Set up', how.setup], ['Move', how.move], ['Avoid', how.avoid]].flatMap(([title, lines]) => {
+      const heading = document.createElement('h3');
+      heading.textContent = title;
+      const list = document.createElement('ul');
+      list.append(...lines.map((line) => {
+        const li = document.createElement('li');
+        li.textContent = line;
+        return li;
+      }));
+      return [heading, list];
+    });
+  }
+
+  function showView(exercise) {
+    const how = howFor === exercise.name;
+    if (!how) howFor = null; // a different exercise always opens on Log
+    $('how-panel').hidden = !how;
+    $('log-panel').hidden = how;
+    $('view-log').setAttribute('aria-pressed', String(!how));
+    $('view-how').setAttribute('aria-pressed', String(how));
+    if (how) $('how-panel').replaceChildren(...howSections(exercise.how));
+  }
+
   function renderStart() {
     const last = Store.getHistory().at(-1);
     $('last-workout').textContent = last
@@ -138,6 +165,7 @@
     if (!exercise) return;
 
     $('exercise-name').textContent = exercise.name;
+    showView(exercise);
     $('target').textContent = `Aim for ${DECK.target.sets} sets of ${DECK.target.reps}`;
     $('note').textContent = exercise.note ?? '';
     $('note').hidden = !exercise.note;
@@ -226,6 +254,15 @@
       const picks = Object.fromEntries(DECK.slots.map((s) => [s.id, pickFor(s)?.name ?? null]));
       Store.saveWorkout({ startedAt: now, activeAt: now, picks, slot: 0 });
     });
+  });
+
+  $('view-log').addEventListener('click', () => {
+    howFor = null;
+    render();
+  });
+  $('view-how').addEventListener('click', () => {
+    howFor = $('exercise-name').textContent;
+    render();
   });
 
   $('weight-down').addEventListener('click', () => adjust(-WEIGHT_STEP, 0));

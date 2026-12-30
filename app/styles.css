@@ -88,6 +88,14 @@ li {
   border-bottom: 1px solid var(--button);
 }
 
+.views { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
+.views button { height: 40px; border-radius: 12px; border: 2px solid transparent; color: var(--muted); }
+.views button[aria-pressed="true"] { border-color: var(--accent); color: var(--text); }
+#how-panel h3 { margin: 16px 0 4px; font-size: 1rem; color: var(--accent); }
+#how-panel ul { margin: 0; padding-left: 20px; }
+/* plain bullets, not the two-column rows used for logged sets */
+#how-panel li { display: list-item; border: 0; padding: 3px 0; line-height: 1.4; }
+
 .wide { width: 100%; height: 52px; margin-bottom: 10px; }
 
 [hidden] { display: none !important; }
