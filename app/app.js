@@ -9,6 +9,9 @@
   // "How to" tab: which exercise it is open for, if any.
   let howFor = null;
   let adviceOpen = false;
+  let editing = false;
+  // Choosing a library exercise: { slotId, group, out, missing }, or null.
+  let choosing = null;
 
   const exerciseIn = (slot, name) => slot.exercises.find((e) => e.name === name);
 
@@ -16,9 +19,16 @@
   const workoutSets = (workout) =>
     Store.getSets().filter((s) => s.loggedAt >= workout.startedAt);
 
+  // What the short lists are built from.
+  const lists = () => ({ hidden: Store.getHidden(), saved: Store.getActive() });
+
+  function setList(slot, group, names) {
+    Store.saveActive({ ...Store.getActive(), [Rotation.keyOf(slot, group)]: names });
+  }
+
   function pickFor(slot) {
     return Rotation.pick(slot, {
-      hidden: Store.getHidden(),
+      ...lists(),
       sets: Store.getSets(),
       history: Store.getHistory(),
     });
@@ -48,7 +58,8 @@
     const logged = new Set(workoutSets(workout).map((s) => s.exercise));
     const carried = (slot) => {
       const names = Object.values(before).filter((n) => exerciseIn(slot, n) && !hidden.includes(n));
-      return names.find((n) => logged.has(n)) ?? names[0];
+      const current = Rotation.active(slot, lists()).map((e) => e.name);
+      return names.find((n) => logged.has(n)) ?? names.find((n) => current.includes(n));
     };
     Object.keys(before).forEach((id) => {
       if (DECK.slots.some((s) => s.id === id)) return;
@@ -58,7 +69,8 @@
     });
     DECK.slots.forEach((slot) => {
       const name = workout.picks[slot.id];
-      if (exerciseIn(slot, name) && !hidden.includes(name)) return;
+      const inUse = logged.has(name) || Rotation.active(slot, lists()).some((e) => e.name === name);
+      if (exerciseIn(slot, name) && !hidden.includes(name) && inUse) return;
       const replacement = carried(slot) ?? pickFor(slot)?.name ?? null;
       if (replacement !== (name ?? null)) {
         workout.picks[slot.id] = replacement;
@@ -124,30 +136,7 @@
     const last = Store.getHistory().at(-1);
     $('last-workout').textContent = last
       ? `Last workout: ${new Date(last.startedAt).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}`
-      : 'One exercise from each group, different each time.';
-
-    const hidden = Store.getHidden();
-    $('machines').replaceChildren(...DECK.slots.map((slot) => {
-      const group = document.createElement('fieldset');
-      const title = document.createElement('legend');
-      title.textContent = slot.title;
-      group.append(title);
-      const remaining = Rotation.visible(slot, hidden).length;
-      slot.exercises.forEach((exercise) => {
-        const label = document.createElement('label');
-        const box = document.createElement('input');
-        box.type = 'checkbox';
-        box.checked = !hidden.includes(exercise.name);
-        // every group keeps at least one exercise
-        box.disabled = box.checked && remaining <= 1;
-        box.addEventListener('change', () => {
-          save(() => setHidden(exercise.name, !box.checked));
-        });
-        label.append(box, ` ${exercise.name}`);
-        group.append(label);
-      });
-      return group;
-    }));
+      : 'Legs first, then core and upper body.';
   }
 
   function renderWorkout(workout) {
@@ -197,20 +186,26 @@
     $('weight-down').disabled = weight <= 0;
     $('reps-down').disabled = reps <= 1;
 
-    const onlyOne = Rotation.visible(slot, Store.getHidden()).length <= 1;
-    $('swap').disabled = onlyOne;
-    $('missing').disabled = onlyOne;
+    $('swap').disabled = !Rotation.next(slot, exercise.name, lists());
+    const hidden = Store.getHidden();
+    $('missing').disabled = !Rotation.library(slot, exercise.group)
+      .some((e) => e.name !== exercise.name && !hidden.includes(e.name));
   }
 
   function render() {
     const workout = currentWorkout();
     // The beginner card comes before the first exercise, and on request.
     const advice = adviceOpen || Boolean(workout && !Store.getAdviceSeen());
+    if (workout) editing = false;
     $('advice').hidden = !advice;
-    $('start-screen').hidden = advice || Boolean(workout);
-    $('workout-screen').hidden = advice || !workout;
+    $('chooser').hidden = advice || !choosing;
+    $('edit-screen').hidden = advice || Boolean(choosing) || !editing;
+    $('start-screen').hidden = advice || Boolean(choosing) || editing || Boolean(workout);
+    $('workout-screen').hidden = advice || Boolean(choosing) || !workout;
     if (workout) renderWorkout(workout);
     else renderStart();
+    if (editing) renderEdit();
+    if (choosing) renderChooser();
     Rest.show();
   }
 
@@ -268,8 +263,102 @@
 
   function swapCard(workout) {
     const slot = DECK.slots[workout.slot];
-    const replacement = Rotation.next(slot, workout.picks[slot.id], Store.getHidden());
-    workout.picks[slot.id] = replacement?.name ?? null;
+    const replacement = Rotation.next(slot, workout.picks[slot.id], lists());
+    if (replacement) workout.picks[slot.id] = replacement.name;
+  }
+
+  function open(choice) {
+    choosing = choice;
+    render();
+    scrollTo(0, 0);
+  }
+
+  // Put `name` (or nothing) where the chosen exercise was.
+  function choose(name) {
+    const { slotId, group, out, missing } = choosing;
+    const slot = DECK.slots.find((s) => s.id === slotId);
+    save(() => {
+      const names = Rotation.chosen(slot, group, lists()).filter((n) => n !== out);
+      if (name) names.push(name);
+      if (missing) setHidden(out, true);
+      setList(slot, group, names);
+      choosing = null;
+      const workout = missing && Store.getWorkout();
+      if (workout) {
+        const left = Rotation.chosen(slot, group, lists());
+        workout.picks[slotId] = name ?? left[0] ?? null;
+        workout.activeAt = new Date().toISOString();
+        Store.saveWorkout(workout);
+      }
+    });
+  }
+
+  function button(text, className, onClick) {
+    const element = document.createElement('button');
+    element.type = 'button';
+    element.className = className;
+    element.textContent = text;
+    element.addEventListener('click', onClick);
+    return element;
+  }
+
+  function text(tag, content, className = '') {
+    const element = document.createElement(tag);
+    element.textContent = content;
+    element.className = className;
+    return element;
+  }
+
+  function renderChooser() {
+    const { slotId, group, out, missing } = choosing;
+    const slot = DECK.slots.find((s) => s.id === slotId);
+    const current = Rotation.chosen(slot, group, lists());
+    const hidden = Store.getHidden();
+    const options = Rotation.library(slot, group)
+      .filter((e) => !current.includes(e.name) && e.name !== out && !hidden.includes(e.name));
+
+    $('chooser-title').textContent = out ? `Replace ${out}` : 'Add an exercise';
+    $('chooser-options').replaceChildren(...options.map((e) => {
+      const item = button(e.name, 'wide', () => choose(e.name));
+      return item;
+    }));
+    if (!options.length) {
+      $('chooser-options').append(text('p', 'Nothing else is left in this library.', 'hint'));
+    }
+    // A list may shrink only while it still has 2.
+    const canDrop = missing && (current.filter((n) => n !== out).length >= Rotation.MIN || !options.length);
+    $('chooser-drop').hidden = !canDrop;
+  }
+
+  function renderEdit() {
+    const hidden = Store.getHidden();
+    $('edit-lists').replaceChildren(...DECK.slots.flatMap((slot) =>
+      Rotation.groupsOf(slot).map((group) => {
+        const box = document.createElement('fieldset');
+        const names = Rotation.chosen(slot, group, lists());
+        box.append(text('legend', group ? `Upper body: ${group}` : slot.title));
+        names.forEach((name) => {
+          const row = text('div', '', 'edit-row');
+          row.append(text('span', name));
+          row.append(button('Swap', 'small', () => open({ slotId: slot.id, group, out: name })));
+          if (names.length > Rotation.MIN) {
+            row.append(button('Remove', 'small', () => {
+              save(() => setList(slot, group, names.filter((n) => n !== name)));
+            }));
+          }
+          box.append(row);
+        });
+        if (names.length < Rotation.MAX) {
+          box.append(button('+ Add from library', 'link', () => open({ slotId: slot.id, group, out: null })));
+        }
+        Rotation.library(slot, group).filter((e) => hidden.includes(e.name)).forEach((e) => {
+          const row = text('div', '', 'edit-row');
+          row.append(text('span', `Not at my gym: ${e.name}`, 'muted'));
+          row.append(button('Restore', 'small', () => save(() => setHidden(e.name, false))));
+          box.append(row);
+        });
+        return box;
+      })));
   }
 
   $('start').addEventListener('click', () => {
@@ -325,13 +414,26 @@
 
   $('swap').addEventListener('click', () => update(swapCard));
 
+  // Nothing changes until a replacement is picked.
   $('missing').addEventListener('click', () => {
-    update((workout) => {
-      const name = workout.picks[DECK.slots[workout.slot].id];
-      swapCard(workout);
-      setHidden(name, true);
-    });
+    const workout = currentWorkout();
+    if (!workout) return;
+    const { slot, exercise } = card(workout);
+    open({ slotId: slot.id, group: exercise.group ?? null, out: exercise.name, missing: true });
   });
+
+  $('edit').addEventListener('click', () => {
+    editing = true;
+    render();
+    scrollTo(0, 0);
+  });
+  $('edit-done').addEventListener('click', () => {
+    editing = false;
+    render();
+  });
+  $('edit-reset').addEventListener('click', () => save(() => Store.clearActive()));
+  $('chooser-drop').addEventListener('click', () => choose(null));
+  $('chooser-cancel').addEventListener('click', () => open(null));
 
   $('next').addEventListener('click', () => update((workout) => { workout.slot += 1; }));
 

@@ -10,6 +10,7 @@ const Store = (() => {
   const HIDDEN = 'workout.hidden.v1';
   const REST = 'workout.rest.v1';     // when the current rest ends
   const ADVICE = 'workout.advice.v1'; // beginner card has been dismissed
+  const ACTIVE = 'workout.active.v1'; // your own short lists, per slot
   const OUTBOX = 'workout.outbox.v1'; // changes not yet sent to the Sheet
   const SYNC = 'workout.sync.v1';     // Sheet address and token, this device only
 
@@ -143,6 +144,20 @@ const Store = (() => {
 
     setAdviceSeen() {
       write(ADVICE, true);
+    },
+
+    // Short lists changed from the defaults: { slotId or slotId:group: [names] }
+    getActive() {
+      return read(ACTIVE, {}, (v) => v !== null && typeof v === 'object' &&
+        Object.values(v).every(Array.isArray));
+    },
+
+    saveActive(lists) {
+      write(ACTIVE, lists);
+    },
+
+    clearActive() {
+      localStorage.removeItem(ACTIVE);
     },
 
     // Names of exercises the gym does not have.

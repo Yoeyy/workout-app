@@ -13,14 +13,18 @@ dependencies. The app is in `app/`.
 - A **rest timer** (2:00) starts after each set, with +30s and Skip. On iPhone it
   cannot alert you while the phone is locked or another app is open.
 - The **How to** tab on a card shows setup, the movement and common mistakes.
-- **Swap exercise** moves to another in the same group. **Gym doesn't have it**
-  swaps and hides it; tick it again on the start screen.
+- Workouts draw from a short list of 2 or 3 exercises per card. **Swap exercise**
+  moves to another on that list. **Gym doesn't have it** asks you for a
+  replacement from the library and hides the old one.
+- **Edit exercises** (start screen) changes the short lists, restores hidden
+  exercises, or resets to the original picks.
 - **Finish workout** when done. A workout idle for 4 hours closes by itself.
 - There is no weekly schedule. The next workout is whenever you start one.
 
 ## Changing the deck
 
-Edit `app/deck.js`: exercise names, starting weights and the set/rep target.
+Edit `app/deck.js`: the library, the default picks, starting weights and the
+set/rep target.
 History is matched by name, so a renamed exercise starts fresh.
 
 ## Run on the PC

@@ -133,3 +133,10 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent);
 #rest.over { background: var(--accent); color: #06210f; }
 #rest.over small { color: #06210f; }
 body.resting main { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+
+#edit-screen h1, #chooser h1 { font-size: 1.4rem; }
+.edit-row { display: flex; align-items: center; gap: 8px; min-height: 52px; clear: both; }
+.edit-row span { flex: 1; }
+.edit-row .muted { color: var(--muted); }
+.small { min-height: 40px; padding: 0 12px; border-radius: 12px; font-size: 0.85rem; }
+fieldset .link { clear: both; }

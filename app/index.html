@@ -35,11 +35,7 @@
       <p class="hint" id="last-workout"></p>
       <button type="button" class="primary" id="start">Start workout</button>
       <button type="button" class="link" id="show-advice">Beginner advice</button>
-      <details>
-        <summary>Which machines does my gym have?</summary>
-        <p class="hint">Untick anything it doesn't have.</p>
-        <div id="machines"></div>
-      </details>
+      <button type="button" class="link" id="edit">Edit exercises</button>
       <details>
         <summary>Google Sheet backup</summary>
         <form id="sync-form" autocomplete="off">
@@ -55,6 +51,23 @@
         </form>
         <p class="hint" id="sync-message" role="status"></p>
       </details>
+    </section>
+
+    <section id="edit-screen" hidden>
+      <h1>Edit exercises</h1>
+      <p class="hint">Workouts draw only from these, 2 or 3 for each. Swap any for another from the library.</p>
+      <div id="edit-lists"></div>
+      <button type="button" class="primary" id="edit-done">Done</button>
+      <button type="button" class="link" id="edit-reset">Reset to the original picks</button>
+      <p class="hint">Reset keeps what you marked as not at your gym.</p>
+    </section>
+
+    <section id="chooser" class="card" hidden>
+      <h1 id="chooser-title"></h1>
+      <p class="hint">From the library</p>
+      <div id="chooser-options"></div>
+      <button type="button" class="link" id="chooser-drop">Remove it without a replacement</button>
+      <button type="button" class="link" id="chooser-cancel">Cancel</button>
     </section>
 
     <section id="workout-screen" hidden>

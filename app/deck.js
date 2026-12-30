@@ -1,9 +1,11 @@
 // Your exercise deck. Edit this file to add, remove or rename machines.
 //
 // Each workout takes one exercise from every slot, in the order listed here.
+// A slot's exercises are its whole library; the workouts draw only from the
+// active ones: `defaults`, until changed in the app under "Edit exercises".
+// Keep 2 or 3 defaults per slot (per push and pull for upper body).
 //   optional  - a slot you can skip
 //   alternate - push and pull exercises take turns (see each one's group)
-//   every     - deal this exercise about once in that many workouts
 //   name   - also how your history is matched, so renaming starts a fresh history
 //   weight - starting weight in lb, used only until you log your first set
 //   reps   - starting reps
@@ -19,6 +21,7 @@ const DECK = {
   slots: [
     {
       id: 'legs',
+      defaults: ['Goblet Squat', 'Smith Machine Squat', 'Dumbbell Lunge'],
       label: 'Squat',
       title: 'Squat and lunge',
       exercises: [
@@ -47,7 +50,7 @@ const DECK = {
           },
         },
         {
-          name: 'Leg Press', every: 6, weight: 90, reps: 10,
+          name: 'Leg Press', weight: 90, reps: 10,
           how: {
             setup: ['Sit with back and head against the pad, feet about hip-width on the platform.', 'Set the seat so your knees are bent to about 90 degrees. Know where the safety handles are.'],
             move: ['Push the platform away through your whole foot.', 'Stop just short of straight knees, then return slowly.'],
@@ -58,6 +61,7 @@ const DECK = {
     },
     {
       id: 'hinge',
+      defaults: ['Dumbbell Romanian Deadlift', 'Hip Thrust', 'Back Extension'],
       label: 'Hinge',
       title: 'Hinge and glutes',
       exercises: [
@@ -105,6 +109,7 @@ const DECK = {
     },
     {
       id: 'core',
+      defaults: ['Cable Crunch', 'Dead Bug', 'Bird Dog'],
       label: 'Core',
       title: 'Core',
       exercises: [
@@ -144,6 +149,7 @@ const DECK = {
     },
     {
       id: 'upper',
+      defaults: ['Chest Press Machine', 'Shoulder Press Machine', 'Lat Pulldown', 'Seated Cable Row'],
       label: 'Upper',
       title: 'Upper body (push and pull take turns)',
       alternate: true,
@@ -232,6 +238,7 @@ const DECK = {
     },
     {
       id: 'extra',
+      defaults: ['Step-Up', 'Bulgarian Split Squat', 'Hip Abduction Machine'],
       label: 'Extra',
       title: 'Third leg exercise (optional)',
       optional: true,
