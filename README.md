@@ -48,8 +48,13 @@ blocking Python. If the phone shows an old version after an update, reload it.
 
 ## Where the data is
 
-In the browser's localStorage, so it is separate on each device **and each
-address**. The phone does not see sets logged on the PC, and if the PC's IP
-address changes, the phone starts empty (the old data returns with the old
-address). The app also only loads while the PC server is running.
+In the browser's localStorage, so it is separate on each device and each
+address. To back it up to a Google Sheet, move it between devices, or put the
+app online and on your iPhone, follow [SETUP.md](SETUP.md).
 `app/storage.js` is the only file that touches storage.
+
+## Files
+
+- `app/`: the app. `sw.js` makes it open offline; add any new app file to its list.
+- `sheet/Code.gs`: the script that goes inside your Google Sheet.
+- `.github/workflows/pages.yml`: publishes `app/` if you push to GitHub.

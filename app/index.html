@@ -7,6 +7,9 @@
   <meta name="apple-mobile-web-app-title" content="Workout">
   <meta name="theme-color" content="#111418">
   <title>Workout</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -21,6 +24,21 @@
         <summary>Which machines does my gym have?</summary>
         <p class="hint">Untick anything it doesn't have.</p>
         <div id="machines"></div>
+      </details>
+      <details>
+        <summary>Google Sheet backup</summary>
+        <form id="sync-form" autocomplete="off">
+          <label class="field">Web app address
+            <input type="url" id="sync-url" placeholder="https://script.google.com/macros/s/…/exec" required autocapitalize="off" spellcheck="false">
+          </label>
+          <label class="field">Token
+            <input type="password" id="sync-token" required autocapitalize="off" spellcheck="false">
+          </label>
+          <button type="submit" class="wide">Save and send</button>
+          <button type="button" class="wide" id="restore">Get sets from the Sheet</button>
+          <button type="button" class="wide" id="disconnect">Disconnect this device</button>
+        </form>
+        <p class="hint" id="sync-message" role="status"></p>
       </details>
     </section>
 
@@ -60,11 +78,14 @@
       <button type="button" class="wide" id="next">Next exercise</button>
       <button type="button" class="wide" id="finish">Finish workout</button>
     </section>
+
+    <p class="hint" id="sync-status"></p>
   </main>
 
   <script src="deck.js"></script>
   <script src="storage.js"></script>
   <script src="rotation.js"></script>
+  <script src="sync.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -8,6 +8,8 @@ const Store = (() => {
   const CURRENT = 'workout.current.v1';
   const HISTORY = 'workout.history.v1';
   const HIDDEN = 'workout.hidden.v1';
+  const OUTBOX = 'workout.outbox.v1'; // changes not yet sent to the Sheet
+  const SYNC = 'workout.sync.v1';     // Sheet address and token, this device only
 
   function read(key, fallback, isValid) {
     const raw = localStorage.getItem(key);
@@ -29,6 +31,13 @@ const Store = (() => {
   }
 
   const readSets = () => read(SETS, [], Array.isArray);
+  const readOutbox = () => read(OUTBOX, [], Array.isArray);
+  const readSync = () => read(SYNC, null, (v) => v !== null && typeof v.url === 'string');
+  const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+  function queue(ops) {
+    write(OUTBOX, [...readOutbox(), ...ops.map((op) => ({ opId: newId(), ...op }))]);
+  }
 
   return {
     // All sets, oldest first.
@@ -39,18 +48,57 @@ const Store = (() => {
     addSet({ exercise, weight, reps }) {
       const set = {
         // not crypto.randomUUID: it is unavailable over plain http on a LAN address
-        id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+        id: newId(),
         loggedAt: new Date().toISOString(),
         exercise,
         weight,
         reps,
       };
       write(SETS, [...readSets(), set]);
+      // Without a Sheet there is nothing to queue: connecting one sends every set.
+      if (readSync()) queue([{ type: 'put', set }]);
       return set;
     },
 
     removeSet(id) {
       write(SETS, readSets().filter((s) => s.id !== id));
+      // Always queued, so an undo made while disconnected still reaches the Sheet.
+      queue([{ type: 'delete', id }]);
+    },
+
+    // Add sets from the Sheet and drop ones undone elsewhere. Returns the number added.
+    mergeSets(incoming, deleted) {
+      const undone = new Set([
+        ...deleted,
+        ...readOutbox().filter((op) => op.type === 'delete').map((op) => op.id),
+      ]);
+      const mine = readSets().filter((s) => !undone.has(s.id));
+      const known = new Set(mine.map((s) => s.id));
+      const added = incoming.filter((s) => !known.has(s.id) && !undone.has(s.id));
+      write(SETS, [...mine, ...added].sort((a, b) => a.loggedAt.localeCompare(b.loggedAt)));
+      return added.length;
+    },
+
+    getOutbox() {
+      return readOutbox();
+    },
+
+    dropFromOutbox(opIds) {
+      write(OUTBOX, readOutbox().filter((op) => !opIds.includes(op.opId)));
+    },
+
+    getSyncConfig() {
+      return readSync();
+    },
+
+    // Connecting queues every set, so earlier workouts reach the Sheet too.
+    saveSyncConfig(config) {
+      write(SYNC, config);
+      queue(readSets().map((set) => ({ type: 'put', set })));
+    },
+
+    clearSyncConfig() {
+      localStorage.removeItem(SYNC);
     },
 
     // The workout in progress, or null.

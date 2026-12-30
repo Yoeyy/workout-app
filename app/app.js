@@ -168,10 +168,22 @@
     try {
       action();
       render();
+      Sync.flush();
     } catch (e) {
       console.error(e);
       $('error').hidden = false;
     }
+  }
+
+  const message = (text) => { $('sync-message').textContent = text; };
+
+  // Show the saved Sheet connection (only when it changes, so typing is not overwritten).
+  function fillSyncForm() {
+    const config = Store.getSyncConfig();
+    $('sync-url').value = config?.url ?? '';
+    $('sync-token').value = config?.token ?? '';
+    $('restore').disabled = !config;
+    $('disconnect').disabled = !config;
   }
 
   // Change the workout in progress and note that it is still being used.
@@ -256,10 +268,52 @@
     });
   });
 
+  $('sync-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const url = $('sync-url').value.trim();
+    const token = $('sync-token').value.trim();
+    if (!Sync.allowed(url)) {
+      message('That is not an Apps Script web app address. It starts with https://script.google.com/ and ends with /exec.');
+      return;
+    }
+    save(() => Store.saveSyncConfig({ url, token }));
+    fillSyncForm();
+    message('Saved. Sending your sets…');
+    Sync.flush().then(() => message(Sync.status()));
+  });
+
+  $('restore').addEventListener('click', async () => {
+    message('Getting sets…');
+    try {
+      const added = await Sync.restore();
+      render();
+      message(`Added ${added} ${added === 1 ? 'set' : 'sets'} from the Sheet.`);
+    } catch (e) {
+      message(`Could not get sets: ${e.message}.`);
+    }
+  });
+
+  $('disconnect').addEventListener('click', () => {
+    save(() => Store.clearSyncConfig());
+    fillSyncForm();
+    message('Disconnected. Your sets are still on this device.');
+  });
+
+  Sync.onChange(() => { $('sync-status').textContent = Sync.status(); });
+
+  // Offline support. Browsers only allow it over https or on this computer.
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch((e) => console.warn(e));
+  }
+  // Ask the browser not to clear saved sets when space runs low.
+  navigator.storage?.persist?.().catch(() => {});
+
   // A home screen app can stay open overnight; refresh when it returns.
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) render();
   });
 
+  fillSyncForm();
   render();
+  Sync.flush();
 })();
