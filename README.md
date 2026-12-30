@@ -1,13 +1,17 @@
 # Workout tracker
 
-A full-body workout deck. Each workout serves one exercise from each of four
-groups (Legs, Push, Pull, Hinge & Core), rotating so consecutive workouts
-differ. Plain HTML/CSS/JS, no build step, no dependencies. The app is in `app/`.
+A full-body workout deck with a leg and glute focus. Each workout deals, in order:
+a squat or lunge, a hinge or glute move, core, upper body (push and pull take
+turns), and an optional third leg exercise. Plain HTML/CSS/JS, no build step, no
+dependencies. The app is in `app/`.
 
 ## Using it
 
-- **Start workout** deals four cards. They stay the same if the app is reloaded.
-- Set weight (5 lb steps) and reps, then tap **Log set**. Target: 3 sets of 8–12.
+- **Start workout** deals the cards. They stay the same if the app is reloaded.
+- Set weight (5 lb steps) and reps, then tap **Log set**. Start with 2 sets of
+  8–12 and build to 3.
+- A **rest timer** (2:00) starts after each set, with +30s and Skip. On iPhone it
+  cannot alert you while the phone is locked or another app is open.
 - The **How to** tab on a card shows setup, the movement and common mistakes.
 - **Swap exercise** moves to another in the same group. **Gym doesn't have it**
   swaps and hides it; tick it again on the start screen.

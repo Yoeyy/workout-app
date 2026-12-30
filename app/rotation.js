@@ -5,7 +5,22 @@ const Rotation = (() => {
   // Prefer what was not in the last workout, then whatever was done longest ago
   // (never done counts as oldest). Ties are shuffled.
   function pick(slot, { hidden, sets, history }) {
-    const options = visible(slot, hidden);
+    let options = visible(slot, hidden);
+
+    // Push and pull take turns: deal the group not done most recently.
+    if (slot.alternate) {
+      const groupOf = Object.fromEntries(slot.exercises.map((e) => [e.name, e.group]));
+      const last = sets.filter((s) => s.exercise in groupOf).at(-1);
+      const want = last && groupOf[last.exercise] === 'push' ? 'pull' : 'push';
+      const wanted = options.filter((e) => e.group === want);
+      if (wanted.length) options = wanted;
+    }
+
+    // An "every: N" exercise waits for N - 1 workouts without it.
+    const due = options.filter((e) => !e.every || (history.length >= 3 &&
+      !history.slice(1 - e.every).some((w) => w.done.includes(e.name))));
+    if (due.length) options = due;
+
     const previous = history.at(-1)?.done ?? [];
     const fresh = options.filter((e) => !previous.includes(e.name));
     const pool = fresh.length ? fresh : options;

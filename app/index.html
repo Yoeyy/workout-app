@@ -16,10 +16,25 @@
   <main>
     <p class="error" id="error" role="alert" hidden>Could not save. Check that the browser allows storage.</p>
 
+    <section id="advice" class="card" hidden>
+      <h1>Beginner advice</h1>
+      <p>From the American Council on Exercise (ACE):</p>
+      <ul>
+        <li>1 to 4 sets of each exercise, 8 to 15 reps.</li>
+        <li>Rest 2 to 3 minutes between sets.</li>
+        <li>Full-body workouts on up to 3 days a week, not back to back.</li>
+        <li>Cover all the major muscle groups, including core.</li>
+      </ul>
+      <p><a href="https://www.acefitness.org/resources/everyone/blog/8650/resistance-training-workouts-for-beginners/" target="_blank" rel="noopener">Read the ACE article</a></p>
+      <p><strong>This app's suggestion</strong> (not from ACE): start with 2 sets of 8–12 and build to 3. The rest timer starts at 2:00. Stop if something hurts.</p>
+      <button type="button" class="primary" id="advice-done">Got it</button>
+    </section>
+
     <section id="start-screen" hidden>
       <h1>Full body</h1>
       <p class="hint" id="last-workout"></p>
       <button type="button" class="primary" id="start">Start workout</button>
+      <button type="button" class="link" id="show-advice">Beginner advice</button>
       <details>
         <summary>Which machines does my gym have?</summary>
         <p class="hint">Untick anything it doesn't have.</p>
@@ -44,6 +59,7 @@
 
     <section id="workout-screen" hidden>
       <nav id="tabs" aria-label="Exercises in this workout"></nav>
+      <p class="hint" id="optional-hint" hidden>Optional. Skip it and tap Finish workout if you're done.</p>
 
       <div class="card" id="card">
         <h1 id="exercise-name"></h1>
@@ -91,10 +107,17 @@
     <p class="hint" id="sync-status"></p>
   </main>
 
+  <div id="rest" hidden>
+    <div role="timer"><small id="rest-label">Rest</small><strong id="rest-time"></strong></div>
+    <button type="button" id="rest-more">+30s</button>
+    <button type="button" id="rest-skip">Skip</button>
+  </div>
+
   <script src="deck.js"></script>
   <script src="storage.js"></script>
   <script src="rotation.js"></script>
   <script src="sync.js"></script>
+  <script src="rest.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

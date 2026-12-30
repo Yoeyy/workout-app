@@ -8,6 +8,7 @@
   const drafts = {};
   // "How to" tab: which exercise it is open for, if any.
   let howFor = null;
+  let adviceOpen = false;
 
   const exerciseIn = (slot, name) => slot.exercises.find((e) => e.name === name);
 
@@ -28,6 +29,7 @@
     const done = [...new Set(workoutSets(workout).map((s) => s.exercise))];
     if (done.length) Store.addHistory({ startedAt: workout.startedAt, done });
     Store.clearWorkout();
+    Rest.stop();
     Object.keys(drafts).forEach((name) => delete drafts[name]);
   }
 
@@ -41,10 +43,23 @@
     }
     const hidden = Store.getHidden();
     let changed = false;
+    // A workout started with an older card layout: carry its exercises across.
+    const before = { ...workout.picks };
+    const logged = new Set(workoutSets(workout).map((s) => s.exercise));
+    const carried = (slot) => {
+      const names = Object.values(before).filter((n) => exerciseIn(slot, n) && !hidden.includes(n));
+      return names.find((n) => logged.has(n)) ?? names[0];
+    };
+    Object.keys(before).forEach((id) => {
+      if (DECK.slots.some((s) => s.id === id)) return;
+      delete workout.picks[id];
+      workout.slot = 0;
+      changed = true;
+    });
     DECK.slots.forEach((slot) => {
       const name = workout.picks[slot.id];
       if (exerciseIn(slot, name) && !hidden.includes(name)) return;
-      const replacement = pickFor(slot)?.name ?? null;
+      const replacement = carried(slot) ?? pickFor(slot)?.name ?? null;
       if (replacement !== (name ?? null)) {
         workout.picks[slot.id] = replacement;
         changed = true;
@@ -115,7 +130,7 @@
     $('machines').replaceChildren(...DECK.slots.map((slot) => {
       const group = document.createElement('fieldset');
       const title = document.createElement('legend');
-      title.textContent = slot.label;
+      title.textContent = slot.title;
       group.append(title);
       const remaining = Rotation.visible(slot, hidden).length;
       slot.exercises.forEach((exercise) => {
@@ -149,7 +164,7 @@
       const title = document.createElement('span');
       const progress = document.createElement('small');
       title.textContent = s.label;
-      progress.textContent = `${count}/${DECK.target.sets}`;
+      progress.textContent = s.optional && !count ? 'optional' : `${count}/${DECK.target.sets}`;
       tab.append(title, progress);
       tab.addEventListener('click', () => goTo(i));
       return tab;
@@ -160,13 +175,18 @@
     const sets = exercise ? setsFor(exercise.name) : [];
     $('sets').replaceChildren(...setRows(sets));
     $('undo').disabled = sets.length === 0;
-    $('next').hidden = workout.slot === DECK.slots.length - 1;
-    $('count').textContent = `${sets.length} of ${DECK.target.sets} sets`;
+    const following = DECK.slots[workout.slot + 1];
+    $('next').hidden = !following;
+    $('next').textContent = following?.optional ? 'Add a third leg exercise (optional)' : 'Next exercise';
+    $('optional-hint').hidden = !slot.optional;
+    $('count').textContent = sets.length > DECK.target.sets
+      ? `${sets.length} sets`
+      : `${sets.length} of ${DECK.target.sets} sets`;
     if (!exercise) return;
 
     $('exercise-name').textContent = exercise.name;
     showView(exercise);
-    $('target').textContent = `Aim for ${DECK.target.sets} sets of ${DECK.target.reps}`;
+    $('target').textContent = `Start with ${DECK.target.sets} sets of ${DECK.target.reps}, build to ${DECK.target.buildTo}`;
     $('note').textContent = exercise.note ?? '';
     $('note').hidden = !exercise.note;
     $('last-hint').textContent = previous
@@ -184,10 +204,14 @@
 
   function render() {
     const workout = currentWorkout();
-    $('start-screen').hidden = Boolean(workout);
-    $('workout-screen').hidden = !workout;
+    // The beginner card comes before the first exercise, and on request.
+    const advice = adviceOpen || Boolean(workout && !Store.getAdviceSeen());
+    $('advice').hidden = !advice;
+    $('start-screen').hidden = advice || Boolean(workout);
+    $('workout-screen').hidden = advice || !workout;
     if (workout) renderWorkout(workout);
     else renderStart();
+    Rest.show();
   }
 
   // Run a change and show a message if the browser refuses to save it.
@@ -256,6 +280,15 @@
     });
   });
 
+  $('show-advice').addEventListener('click', () => {
+    adviceOpen = true;
+    render();
+  });
+  $('advice-done').addEventListener('click', () => {
+    adviceOpen = false;
+    save(() => Store.setAdviceSeen());
+  });
+
   $('view-log').addEventListener('click', () => {
     howFor = null;
     render();
@@ -275,6 +308,7 @@
       const { exercise, weight, reps } = card(workout);
       Store.addSet({ exercise: exercise.name, weight, reps });
       delete drafts[exercise.name];
+      Rest.start(DECK.restSeconds);
     });
   });
 
@@ -282,7 +316,10 @@
     update((workout) => {
       const { exercise } = card(workout);
       const set = workoutSets(workout).filter((s) => s.exercise === exercise.name).at(-1);
-      if (set) Store.removeSet(set.id);
+      if (set) {
+        Store.removeSet(set.id);
+        Rest.stop();
+      }
     });
   });
 
